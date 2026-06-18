@@ -1,0 +1,7 @@
+# Ignore local database and node modules
+node_modules/
+attendance.db
+
+# Ignore raw dataset photos
+dataset/*
+trainer/trained_model.yml

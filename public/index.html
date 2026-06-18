@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redirecting…</title>
+  <meta http-equiv="refresh" content="0; url=/">
+  <script>window.location.replace('/');</script>
+  <meta name="description" content="Real-time face-recognition attendance tracking dashboard. View student logs, daily summaries, and statistics." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       Design Tokens
+    ========================================================= */
+    :root {
+      --bg-base:       #0d0f14;
+      --bg-surface:    #13161e;
+      --bg-card:       #181c27;
+      --bg-card-hover: #1e2333;
+      --bg-input:      #1a1e2b;
+      --border:        rgba(255,255,255,0.07);
+      --border-focus:  rgba(99,179,237,0.5);
+
+      --text-primary:  #e8ecf4;
+      --text-secondary:#8b95b0;
+      --text-muted:    #525b73;
+
+      --accent:        #6366f1;     /* indigo */
+      --accent-glow:   rgba(99,102,241,0.25);
+      --accent-2:      #22d3ee;     /* cyan */
+      --green:         #34d399;
+      --amber:         #fbbf24;
+      --red:           #f87171;
+
+      --radius-sm:  6px;
+      --radius-md:  12px;
+      --radius-lg:  18px;
+      --radius-xl:  24px;
+
+      --shadow-card: 0 4px 24px rgba(0,0,0,0.35);
+      --shadow-glow: 0 0 0 1px var(--border), 0 8px 32px rgba(0,0,0,0.4);
+
+      --font: 'Inter', system-ui, sans-serif;
+      --transition: 0.2s ease;
+    }
+
+    /* =========================================================
+       Reset & Base
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================
+       Animated mesh background
+    ========================================================= */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 10% 0%, rgba(99,102,241,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 90% 100%, rgba(34,211,238,0.08) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =========================================================
+       Layout
+    ========================================================= */
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 28px 24px 60px;
+    }
+
+    /* =========================================================
+       Header
+    ========================================================= */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 20px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-indicator {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.75rem;
+      color: var(--green);
+      font-weight: 500;
+      background: rgba(52,211,153,0.08);
+      border: 1px solid rgba(52,211,153,0.2);
+      border-radius: 999px;
+      padding: 5px 12px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    /* =========================================================
+       Refresh button
+    ========================================================= */
+    #refresh-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: background var(--transition), color var(--transition), transform var(--transition);
+    }
+
+    #refresh-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    #refresh-btn.spinning svg {
+      animation: spin 0.6s linear;
+    }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* =========================================================
+       Stat Cards
+    ========================================================= */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition), border-color var(--transition);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.025) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.12);
+    }
+
+    .stat-icon {
+      font-size: 22px;
+      margin-bottom: 14px;
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat-icon--purple { background: rgba(99,102,241,0.12); }
+    .stat-icon--cyan   { background: rgba(34,211,238,0.12); }
+    .stat-icon--green  { background: rgba(52,211,153,0.12); }
+    .stat-icon--amber  { background: rgba(251,191,36,0.12); }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =========================================================
+       Toolbar (tabs + search + count)
+    ========================================================= */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .tab {
+      padding: 7px 18px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: background var(--transition), color var(--transition);
+      white-space: nowrap;
+    }
+
+    .tab:hover { color: var(--text-primary); }
+
+    .tab--active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+      max-width: 360px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    #search-input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.83rem;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    #search-input::placeholder { color: var(--text-muted); }
+
+    #search-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+    }
+
+    #record-count {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       Table card
+    ========================================================= */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-glow);
+    }
+
+    #attendance-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th {
+      padding: 14px 18px;
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    thead th:first-child { width: 56px; text-align: center; }
+    thead th:last-child  { text-align: center; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition);
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody tr:hover { background: rgba(255,255,255,0.025); }
+
+    td {
+      padding: 14px 18px;
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+
+    .td-serial {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .td-roll {
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* Row fade-in animation */
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .table-row-anim {
+      opacity: 0;
+      animation: rowIn 0.3s ease forwards;
+    }
+
+    /* =========================================================
+       Student cell with avatar
+    ========================================================= */
+    .student-cell {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: hsl(var(--hue, 240deg), 65%, 55%);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .student-info { display: flex; flex-direction: column; gap: 2px; }
+
+    .student-name {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .student-roll {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: 'Courier New', monospace;
+    }
+
+    /* =========================================================
+       Badges
+    ========================================================= */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .badge--today {
+      background: rgba(52,211,153,0.12);
+      color: var(--green);
+      border: 1px solid rgba(52,211,153,0.25);
+    }
+
+    .badge--past {
+      background: rgba(139,149,176,0.1);
+      color: var(--text-secondary);
+      border: 1px solid rgba(139,149,176,0.18);
+    }
+
+    /* =========================================================
+       Empty state & Loading spinner
+    ========================================================= */
+    #empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 24px;
+      gap: 12px;
+    }
+
+    .empty-icon { font-size: 48px; opacity: 0.4; }
+
+    .empty-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .empty-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    #loading-spinner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 24px;
+      gap: 12px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+
+    .spinner-ring {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* =========================================================
+       Nav Tabs (Logs / Register)
+    ========================================================= */
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      margin-bottom: 28px;
+      width: fit-content;
+    }
+
+    .nav-tab {
+      padding: 9px 24px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: background var(--transition), color var(--transition), box-shadow var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .nav-tab:hover { color: var(--text-primary); }
+
+    .nav-tab--active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 12px var(--accent-glow);
+    }
+
+    /* =========================================================
+       Register Section
+    ========================================================= */
+    #section-register {
+      /* visibility controlled entirely by app.js */
+    }
+
+    .register-layout {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .register-layout { grid-template-columns: 1fr; }
+    }
+
+    /* --- Webcam card --- */
+    .webcam-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-glow);
+      position: relative;
+    }
+
+    .webcam-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #reg-video {
+      width: 100%;
+      display: block;
+      background: #07090f;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+    }
+
+    #reg-canvas { display: none; }  /* offscreen canvas for frame grabs */
+
+    /* SVG progress ring overlay */
+    #progress-ring {
+      display: none;
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      width: 124px;
+      height: 124px;
+      filter: drop-shadow(0 4px 16px rgba(0,0,0,0.6));
+    }
+
+    #progress-ring .ring-bg {
+      fill: rgba(13,15,20,0.75);
+    }
+
+    #progress-ring .ring-track {
+      fill: none;
+      stroke: rgba(255,255,255,0.08);
+      stroke-width: 8;
+    }
+
+    #progress-ring-circle {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 8;
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 62px 62px;
+      transition: stroke-dashoffset 0.15s linear;
+    }
+
+    .ring-label {
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--text-primary);
+      text-anchor: middle;
+      dominant-baseline: middle;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* --- Form card --- */
+    .form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 28px 24px;
+      box-shadow: var(--shadow-glow);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .form-card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .form-card p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: -12px;
+      line-height: 1.5;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .field input {
+      padding: 10px 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .field input::placeholder { color: var(--text-muted); }
+
+    .field input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+    }
+
+    .field input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Progress bar */
+    #capture-progress {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #capture-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+      transition: width 0.15s linear;
+    }
+
+    /* Capture button */
+    #start-capture-btn {
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #818cf8);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: opacity var(--transition), transform var(--transition), box-shadow var(--transition);
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    #start-capture-btn:hover:not(:disabled) {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    #start-capture-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Status message */
+    .register-status {
+      font-size: 0.82rem;
+      min-height: 22px;
+      border-radius: var(--radius-sm);
+      padding: 0;
+      line-height: 1.4;
+    }
+
+    .register-status--info    { color: var(--accent-2); }
+    .register-status--success { color: var(--green); }
+    .register-status--error   { color: var(--red); }
+
+    /* =========================================================
+       Footer
+    ========================================================= */
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .footer span { color: var(--accent); }
+
+    /* =========================================================
+       Responsive
+    ========================================================= */
+    @media (max-width: 700px) {
+      .td-roll { display: none; }
+      .page { padding: 18px 14px 40px; }
+      .stat-value { font-size: 1.6rem; }
+    }
+
+    @media (max-width: 500px) {
+      thead th:nth-child(4) { display: none; }
+      td:nth-child(4)       { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<main class="page">
+
+  <!-- ===================== Header ===================== -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-icon" aria-hidden="true">🎓</div>
+      <div class="brand-text">
+        <h1>Attendance Dashboard</h1>
+        <p>Face Recognition System · Real-time logs</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="live-indicator" aria-label="Live — auto-refreshes every 30 seconds">
+        <div class="live-dot"></div>
+        Live
+      </div>
+      <button id="refresh-btn" title="Refresh data" aria-label="Refresh attendance data">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+          <path d="M21 3v5h-5"/>
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+          <path d="M8 16H3v5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== Stat cards ===================== -->
+  <section class="stats-grid" aria-label="Summary statistics">
+
+    <article class="stat-card">
+      <div class="stat-icon stat-icon--purple" aria-hidden="true">👥</div>
+      <div class="stat-label">Registered Students</div>
+      <div class="stat-value" id="stat-total-students">—</div>
+      <div class="stat-sub">Total enrolled</div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon stat-icon--green" aria-hidden="true">✅</div>
+      <div class="stat-label">Today's Attendance</div>
+      <div class="stat-value" id="stat-today">—</div>
+      <div class="stat-sub">Marked today</div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon stat-icon--cyan" aria-hidden="true">📋</div>
+      <div class="stat-label">Total Log Entries</div>
+      <div class="stat-value" id="stat-total-logs">—</div>
+      <div class="stat-sub">All time</div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon stat-icon--amber" aria-hidden="true">🕐</div>
+      <div class="stat-label">Last Seen</div>
+      <div class="stat-value" style="font-size:1rem; padding-top:4px" id="stat-last-seen">—</div>
+      <div class="stat-sub">Most recent entry</div>
+    </article>
+
+  </section>
+
+  <!-- ===================== Nav Tabs ===================== -->
+  <nav class="nav-tabs" role="tablist" aria-label="Main navigation">
+    <button class="nav-tab nav-tab--active" id="nav-logs" role="tab" aria-selected="true">
+      📋 Attendance Logs
+    </button>
+    <button class="nav-tab" id="nav-register" role="tab" aria-selected="false">
+      ➕ Register Student
+    </button>
+  </nav>
+
+  <!-- ===================== Logs Section ===================== -->
+  <div id="section-logs">
+
+  <!-- ===================== Toolbar ===================== -->
+  <div class="toolbar">
+    <div class="tabs" role="tablist" aria-label="Filter attendance logs">
+      <button class="tab tab--active" id="tab-all"   role="tab" aria-selected="true">All Logs</button>
+      <button class="tab"             id="tab-today" role="tab" aria-selected="false">Today</button>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input
+        type="search"
+        id="search-input"
+        placeholder="Search name or roll no…"
+        aria-label="Search attendance records"
+        autocomplete="off"
+      />
+    </div>
+
+    <span id="record-count" aria-live="polite"></span>
+  </div>
+
+  <!-- ===================== Table card ===================== -->
+  <div class="table-card" role="region" aria-label="Attendance log table">
+
+    <!-- Loading -->
+    <div id="loading-spinner" role="status" aria-label="Loading attendance data">
+      <div class="spinner-ring"></div>
+      Loading attendance data…
+    </div>
+
+    <!-- Table -->
+    <table id="attendance-table" aria-label="Attendance records">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">Student</th>
+          <th scope="col">Roll No.</th>
+          <th scope="col">Timestamp</th>
+          <th scope="col" style="text-align:center">Status</th>
+        </tr>
+      </thead>
+      <tbody id="attendance-tbody"></tbody>
+    </table>
+
+    <!-- Empty state -->
+    <div id="empty-state" role="status" aria-live="polite">
+      <div class="empty-icon" aria-hidden="true">📭</div>
+      <p class="empty-title">No attendance records found</p>
+      <p class="empty-subtitle">Run <code>attendance.py</code> to start scanning, or adjust your search filter.</p>
+    </div>
+
+  </div><!-- /table-card -->
+
+  </div><!-- /section-logs -->
+
+  <!-- ===================== Register Section ===================== -->
+  <section id="section-register" style="display:none" aria-label="Register a new student">
+    <div class="register-layout">
+
+      <!-- Webcam preview -->
+      <div class="webcam-card">
+        <div class="webcam-header">
+          <span>📷</span> Live Webcam Preview
+        </div>
+        <video id="reg-video" autoplay muted playsinline aria-label="Webcam feed"></video>
+        <canvas id="reg-canvas"></canvas>
+
+        <!-- SVG Progress Ring (overlaid during capture) -->
+        <svg id="progress-ring" viewBox="0 0 124 124" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle class="ring-bg" cx="62" cy="62" r="62"/>
+          <circle class="ring-track" cx="62" cy="62" r="54"/>
+          <circle id="progress-ring-circle" cx="62" cy="62" r="54"
+                  style="stroke-dasharray:339.3;stroke-dashoffset:339.3"/>
+          <text class="ring-label" x="62" y="57">Capturing</text>
+          <text class="ring-label" x="62" y="72" id="capture-count" style="font-size:13px;font-weight:800;">0 / 30</text>
+        </svg>
+      </div>
+
+      <!-- Registration Form -->
+      <div class="form-card">
+        <h2>Register New Student</h2>
+        <p>Fill in the details below, then click <strong>Start Capture</strong>. The webcam will automatically collect 30 face samples and save them to the dataset.</p>
+
+        <div class="field">
+          <label for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" placeholder="e.g. Alice Johnson" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="reg-roll">Roll / Enrolment Number</label>
+          <input type="text" id="reg-roll" placeholder="e.g. CS-2024-01" autocomplete="off" />
+        </div>
+
+        <!-- Progress bar -->
+        <div id="capture-progress" aria-live="polite">
+          <div class="progress-label">
+            <span>Samples collected</span>
+            <span id="capture-count-bar">0 / 30</span>
+          </div>
+          <div class="progress-bar">
+            <div id="capture-progress-fill"></div>
+          </div>
+        </div>
+
+        <button id="start-capture-btn" type="button">▶ Start Capture</button>
+
+        <p id="register-status" class="register-status" aria-live="polite"></p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== Footer ===================== -->
+  <footer class="footer">
+    Face Recognition Attendance System · Built with <span>OpenCV</span>, Python &amp; Node.js · Auto-refreshes every 30s
+  </footer>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

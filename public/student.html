@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Attendance — Student Portal</title>
+  <meta name="description" content="View your personal attendance records in the face-recognition attendance system."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:       #0d0f14;
+      --surface:  #13161e;
+      --card:     #181c27;
+      --border:   rgba(255,255,255,0.07);
+      --text:     #e8ecf4;
+      --muted:    #525b73;
+      --sub:      #8b95b0;
+      --green:    #4ade80;
+      --amber:    #fbbf24;
+      --red:      #f87171;
+      --teal-a:   #0ea5e9;
+      --teal-b:   #06b6d4;
+      --accent:   #6366f1;
+      --radius:   12px;
+      --font:     'Inter', system-ui, sans-serif;
+      --tr:       0.18s ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient glow */
+    body::before {
+      content: '';
+      position: fixed;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: var(--teal-a);
+      opacity: 0.07;
+      filter: blur(120px);
+      top: -150px; left: -100px;
+      pointer-events: none;
+    }
+
+    .page { max-width: 860px; margin: 0 auto; padding: 28px 24px 60px; position: relative; }
+
+    /* ── Header ── */
+    .header {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px; flex-wrap: wrap; gap: 12px;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 14px; }
+
+    .student-avatar {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 800; color: #fff;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      flex-shrink: 0;
+    }
+
+    .student-meta h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
+    .student-meta p  { font-size: 0.75rem; color: var(--sub); margin-top: 2px; }
+
+    .roll-chip {
+      display: inline-block;
+      padding: 2px 10px;
+      background: rgba(14,165,233,0.12);
+      border: 1px solid rgba(14,165,233,0.25);
+      border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700;
+      color: var(--teal-a);
+      letter-spacing: 0.05em;
+    }
+
+    #logout-btn {
+      padding: 6px 14px;
+      background: rgba(248,113,113,0.1);
+      border: 1px solid rgba(248,113,113,0.25);
+      border-radius: 8px;
+      color: var(--red); font-size: 0.78rem; font-weight: 600;
+      font-family: var(--font); cursor: pointer;
+      transition: background var(--tr);
+    }
+
+    #logout-btn:hover { background: rgba(248,113,113,0.18); }
+
+    /* ── Status card ── */
+    .status-card {
+      border-radius: 16px;
+      padding: 24px 24px 22px;
+      margin-bottom: 24px;
+      display: flex; align-items: center; gap: 18px;
+      border: 1px solid transparent;
+      transition: border-color var(--tr), background var(--tr);
+    }
+
+    .status-card--present {
+      background: rgba(74,222,128,0.07);
+      border-color: rgba(74,222,128,0.2);
+    }
+
+    .status-card--absent {
+      background: rgba(251,191,36,0.06);
+      border-color: rgba(251,191,36,0.2);
+    }
+
+    .status-icon { font-size: 2.4rem; flex-shrink: 0; }
+
+    .status-body { display: flex; flex-direction: column; gap: 4px; }
+
+    #status-title {
+      font-size: 1.1rem; font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .status-card--present #status-title { color: var(--green); }
+    .status-card--absent  #status-title { color: var(--amber); }
+
+    #status-sub { font-size: 0.8rem; color: var(--sub); line-height: 1.4; }
+
+    /* ── Info banner ── */
+    .info-banner {
+      margin-bottom: 24px;
+      padding: 14px 18px;
+      background: rgba(99,102,241,0.08);
+      border: 1px solid rgba(99,102,241,0.2);
+      border-radius: var(--radius);
+      font-size: 0.8rem;
+      color: var(--sub);
+      line-height: 1.5;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .info-banner span { font-size: 1.1rem; }
+
+    /* ── Table section ── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+    }
+
+    .section-title {
+      font-size: 0.9rem; font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    #record-count { font-size: 0.75rem; color: var(--muted); }
+
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    thead { background: var(--surface); border-bottom: 1px solid var(--border); }
+
+    th {
+      padding: 11px 16px;
+      font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .07em;
+      color: var(--muted); text-align: left;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background var(--tr);
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    td { padding: 12px 16px; font-size: 0.85rem; color: var(--sub); }
+
+    .td-serial { color: var(--muted); font-size: 0.78rem; width: 40px; }
+
+    .badge {
+      display: inline-block; padding: 3px 10px;
+      border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+    }
+
+    .badge--today { background: rgba(74,222,128,.12); color: var(--green); }
+    .badge--past  { background: rgba(255,255,255,.05); color: var(--muted); }
+
+    #empty-state {
+      padding: 50px 24px;
+      display: none;
+      flex-direction: column; align-items: center; gap: 8px;
+      color: var(--muted);
+    }
+
+    .empty-icon  { font-size: 32px; }
+    .empty-title { font-size: 0.9rem; font-weight: 600; color: var(--sub); }
+    .empty-sub   { font-size: 0.78rem; text-align: center; }
+
+    @keyframes fadeInUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+    .table-row-anim { animation: fadeInUp .3s both; }
+
+    .footer {
+      text-align: center; margin-top: 40px;
+      font-size: 0.7rem; color: var(--muted);
+    }
+
+    .footer span { color: var(--teal-a); }
+
+    @media (max-width: 540px) {
+      thead th:nth-child(3) { display: none; }
+      td:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<main class="page">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="student-avatar" id="student-avatar">?</div>
+      <div class="student-meta">
+        <h1 id="student-name">Loading…</h1>
+        <p><span class="roll-chip" id="roll-badge">—</span></p>
+      </div>
+    </div>
+    <button id="logout-btn">⏏ Logout</button>
+  </header>
+
+  <!-- Today's status -->
+  <div class="status-card status-card--absent" id="status-card">
+    <div class="status-icon" id="status-icon">⏳</div>
+    <div class="status-body">
+      <div id="status-title">Loading…</div>
+      <div id="status-sub">Checking your attendance…</div>
+    </div>
+  </div>
+
+  <!-- Info banner -->
+  <div class="info-banner">
+    <span>ℹ️</span>
+    <span>Attendance is marked automatically by the face scanner. Ask your admin to run
+    <strong>attendance.py</strong> if you haven't been scanned today.</span>
+  </div>
+
+  <!-- Attendance table -->
+  <div class="section-header">
+    <span class="section-title">📋 My Recent Attendance</span>
+    <span id="record-count" aria-live="polite"></span>
+  </div>
+
+  <div class="table-card" role="region" aria-label="My attendance records">
+    <table aria-label="My attendance log">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">Timestamp</th>
+          <th scope="col">Time Ago</th>
+          <th scope="col" style="text-align:center">Status</th>
+        </tr>
+      </thead>
+      <tbody id="attendance-tbody"></tbody>
+    </table>
+    <div id="empty-state">
+      <div class="empty-icon">📭</div>
+      <p class="empty-title">No records found</p>
+      <p class="empty-sub">Your attendance will appear here once the face scanner marks you present.</p>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Face Recognition Attendance System · Student Portal · Built with <span>OpenCV</span> &amp; Node.js
+  </footer>
+
+</main>
+
+<script src="student.js"></script>
+</body>
+</html>

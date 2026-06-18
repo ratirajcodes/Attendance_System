@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Attendance System — Login</title>
+  <meta name="description" content="Face-Recognition Attendance System login portal for students and administrators."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #080b12;
+      --surface:   #0f1320;
+      --border:    rgba(255,255,255,0.07);
+      --text:      #e4e9f5;
+      --muted:     #6b7694;
+      --font:      'Inter', system-ui, sans-serif;
+
+      --student-a: #0ea5e9;   /* sky */
+      --student-b: #06b6d4;   /* cyan */
+      --admin-a:   #6366f1;   /* indigo */
+      --admin-b:   #8b5cf6;   /* violet */
+
+      --red: #f87171;
+      --tr:  0.22s ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient glows */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.18;
+      pointer-events: none;
+    }
+    body::before {
+      width: 600px; height: 600px;
+      background: var(--student-a);
+      top: -200px; left: -150px;
+    }
+    body::after {
+      width: 500px; height: 500px;
+      background: var(--admin-a);
+      bottom: -150px; right: -100px;
+    }
+
+    /* ── Container ── */
+    .login-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+
+    /* ── Brand ── */
+    .brand {
+      text-align: center;
+    }
+
+    .brand-icon {
+      font-size: 48px;
+      display: block;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 0 24px rgba(99,102,241,0.5));
+    }
+
+    .brand h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #e4e9f5, #8b95b0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* ── Portal selector ── */
+    .portal-selector {
+      display: flex;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      width: 100%;
+    }
+
+    .portal-btn {
+      flex: 1;
+      padding: 12px 0;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: background var(--tr), color var(--tr), box-shadow var(--tr);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .portal-btn.active-student {
+      background: linear-gradient(135deg, var(--student-a), var(--student-b));
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(14,165,233,0.35);
+    }
+
+    .portal-btn.active-admin {
+      background: linear-gradient(135deg, var(--admin-a), var(--admin-b));
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.4);
+    }
+
+    /* ── Login card ── */
+    .login-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 8px 48px rgba(0,0,0,0.5);
+      transition: border-color var(--tr);
+    }
+
+    .login-card.mode-student { border-color: rgba(14,165,233,0.25); }
+    .login-card.mode-admin   { border-color: rgba(99,102,241,0.25); }
+
+    .card-header { display: flex; flex-direction: column; gap: 4px; }
+
+    .card-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .card-header p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Input group */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .field input {
+      padding: 11px 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color var(--tr), box-shadow var(--tr);
+    }
+
+    .field input::placeholder { color: var(--muted); }
+
+    .field input:focus {
+      border-color: var(--focus-color, rgba(99,102,241,0.6));
+      box-shadow: 0 0 0 3px var(--focus-glow, rgba(99,102,241,0.12));
+    }
+
+    .mode-student .field input:focus {
+      --focus-color: rgba(14,165,233,0.6);
+      --focus-glow:  rgba(14,165,233,0.12);
+    }
+
+    /* Submit button */
+    .login-btn {
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity var(--tr), transform var(--tr), box-shadow var(--tr);
+    }
+
+    .login-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .mode-student .login-btn {
+      background: linear-gradient(135deg, var(--student-a), var(--student-b));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(14,165,233,0.3);
+    }
+
+    .mode-admin .login-btn {
+      background: linear-gradient(135deg, var(--admin-a), var(--admin-b));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(99,102,241,0.35);
+    }
+
+    /* Error / status */
+    #login-status {
+      font-size: 0.8rem;
+      min-height: 18px;
+      text-align: center;
+      transition: color var(--tr);
+    }
+
+    #login-status.error   { color: var(--red); }
+    #login-status.loading { color: var(--muted); }
+    #login-status.success { color: #34d399; }
+
+    /* Footer */
+    .login-footer {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-wrap">
+
+  <div class="brand">
+    <span class="brand-icon">🎓</span>
+    <h1>Attendance System</h1>
+    <p>Face Recognition · Powered by OpenCV &amp; Node.js</p>
+  </div>
+
+  <!-- Portal toggle -->
+  <div class="portal-selector" role="tablist" aria-label="Select your portal">
+    <button class="portal-btn active-student" id="btn-student"
+            role="tab" aria-selected="true"
+            onclick="switchPortal('student')">
+      👤 Student
+    </button>
+    <button class="portal-btn" id="btn-admin"
+            role="tab" aria-selected="false"
+            onclick="switchPortal('admin')">
+      🔐 Admin
+    </button>
+  </div>
+
+  <!-- Login card -->
+  <div class="login-card mode-student" id="login-card">
+
+    <!-- Student view -->
+    <div id="student-form">
+      <div class="card-header">
+        <h2>Student Login</h2>
+        <p>Enter your roll / enrolment number to view your attendance records.</p>
+      </div>
+      <div class="field" style="margin-top:4px">
+        <label for="roll-input">Roll / Enrolment Number</label>
+        <input type="text" id="roll-input" placeholder="e.g. CS-2024-01"
+               autocomplete="off" autocapitalize="off"/>
+      </div>
+    </div>
+
+    <!-- Admin view (hidden initially) -->
+    <div id="admin-form" style="display:none">
+      <div class="card-header">
+        <h2>Admin Login</h2>
+        <p>Enter the administrator password to access the full dashboard.</p>
+      </div>
+      <div class="field" style="margin-top:4px">
+        <label for="pass-input">Admin Password</label>
+        <input type="password" id="pass-input" placeholder="••••••••"
+               autocomplete="current-password"/>
+      </div>
+    </div>
+
+    <p id="login-status" aria-live="polite"></p>
+
+    <button class="login-btn" id="login-btn" onclick="doLogin()">
+      Enter Portal
+    </button>
+  </div>
+
+  <p class="login-footer">
+    Face Recognition Attendance System &nbsp;·&nbsp; Secure Session Login
+  </p>
+</div>
+
+<script>
+  let currentMode = 'student';
+
+  function switchPortal(mode) {
+    currentMode = mode;
+    const card   = document.getElementById('login-card');
+    const sBtn   = document.getElementById('btn-student');
+    const aBtn   = document.getElementById('btn-admin');
+    const sForm  = document.getElementById('student-form');
+    const aForm  = document.getElementById('admin-form');
+
+    card.className = 'login-card mode-' + mode;
+    sForm.style.display = mode === 'student' ? '' : 'none';
+    aForm.style.display = mode === 'admin'   ? '' : 'none';
+
+    sBtn.className = 'portal-btn' + (mode === 'student' ? ' active-student' : '');
+    aBtn.className = 'portal-btn' + (mode === 'admin'   ? ' active-admin'   : '');
+
+    sBtn.setAttribute('aria-selected', mode === 'student');
+    aBtn.setAttribute('aria-selected', mode === 'admin');
+
+    setStatus('', '');
+
+    // Focus the visible input
+    const input = mode === 'student'
+      ? document.getElementById('roll-input')
+      : document.getElementById('pass-input');
+    setTimeout(() => input.focus(), 60);
+  }
+
+  function setStatus(msg, type) {
+    const el = document.getElementById('login-status');
+    el.textContent = msg;
+    el.className   = type;
+  }
+
+  async function doLogin() {
+    const btn = document.getElementById('login-btn');
+    const body = currentMode === 'student'
+      ? { role: 'student', roll_number: document.getElementById('roll-input').value.trim() }
+      : { role: 'admin',   password:    document.getElementById('pass-input').value };
+
+    if (currentMode === 'student' && !body.roll_number) {
+      return setStatus('Please enter your roll number.', 'error');
+    }
+    if (currentMode === 'admin' && !body.password) {
+      return setStatus('Please enter the admin password.', 'error');
+    }
+
+    btn.disabled = true;
+    setStatus('Signing in…', 'loading');
+
+    try {
+      const res  = await fetch('/api/login', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(body),
+      });
+      const json = await res.json();
+
+      if (!json.success) {
+        setStatus(json.error || 'Login failed.', 'error');
+        btn.disabled = false;
+        return;
+      }
+      setStatus('Redirecting…', 'success');
+      window.location.href = json.redirect;
+    } catch (err) {
+      setStatus('Network error. Is the server running?', 'error');
+      btn.disabled = false;
+    }
+  }
+
+  // Allow Enter key to submit
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  // Check if already logged in
+  fetch('/api/me').then(r => r.json()).then(data => {
+    if (data.success) window.location.href = data.role === 'admin' ? '/admin.html' : '/student.html';
+  }).catch(() => {});
+</script>
+</body>
+</html>
